@@ -11,6 +11,8 @@
 5. In **Firestore Database**, create a production database.
 6. In **Authentication → Settings → Authorized domains**, add the domain you deploy this static site to (for example, GitHub Pages, Firebase Hosting, or your university-hosted site).
 
+You can keep local values in `.env` (see `.env.example`); `.env` is ignored by Git and must not be committed. This project is a static browser app and does not load `.env` automatically. Its Firebase and YouTube settings are sent to the browser, so they are visible to visitors; restrict the YouTube key by HTTP referrer and quota, and rely on Firebase Security Rules for access control. A build step or server-side config endpoint is needed to inject environment variables—do not serve `.env` publicly.
+
 ## 2. Apply Firestore Security Rules
 
 Paste the following into **Firestore Database → Rules**, then publish. These rules scope profiles, playlists, and nested tracks to their owners. They also require a signed-in owner to claim a username index document.
