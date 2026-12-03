@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#121212" />
+  <title>CloudTune — University Music Cloud</title>
+
+  <!-- Tailwind CDN: no build tooling, Node.js, or framework required. -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { spotify: '#1DB954', ink: '#121212', panel: '#181818', surface: '#242424' },
+          boxShadow: { glow: '0 0 30px rgba(29,185,84,.22)' },
+          animation: { 'float': 'float 6s ease-in-out infinite', 'fade-up': 'fadeUp .45s ease both' },
+          keyframes: {
+            float: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-10px)' } },
+            fadeUp: { from: { opacity: '0', transform: 'translateY(12px)' }, to: { opacity: '1', transform: 'translateY(0)' } }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html { background: #121212; }
+    body { margin: 0; min-width: 320px; background: #121212; color: #f7f7f7; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .48; }
+    ::selection { background: rgba(29,185,84,.35); color: white; }
+    .app-bg { background: radial-gradient(900px 480px at 70% -12%, rgba(29,185,84,.17), transparent 63%), #121212; }
+    .mesh { background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px); background-size: 42px 42px; }
+    .glass { background: rgba(30,30,30,.74); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 18px 60px rgba(0,0,0,.32); backdrop-filter: blur(20px); }
+    .sidebar { width: 276px; min-height: 100vh; position: fixed; inset: 0 auto 0 0; z-index: 20; padding: 22px 14px 118px; background: rgba(11,11,11,.91); border-right: 1px solid rgba(255,255,255,.06); overflow-y: auto; }
+    .main { min-height: 100vh; margin-left: 276px; padding: 26px 34px 150px; }
+    .nav-item { display: flex; align-items: center; gap: 13px; width: 100%; padding: 11px 13px; margin: 3px 0; color: #a7a7a7; border: 0; border-radius: 11px; background: transparent; text-align: left; transition: .2s ease; }
+    .nav-item:hover, .nav-item.active { color: #fff; background: rgba(255,255,255,.09); }
+    .nav-item.active svg { color: #1DB954; }
+    .sidebar-playlist { display: flex; width: 100%; gap: 10px; align-items: center; padding: 8px 9px; border: 0; color: #a7a7a7; text-align: left; background: transparent; border-radius: 9px; transition: .2s; }
+    .sidebar-playlist:hover { background: rgba(255,255,255,.07); color: white; }
+    .track-card { position: relative; min-width: 0; overflow: hidden; padding: 12px; border: 1px solid transparent; border-radius: 14px; background: linear-gradient(145deg, rgba(43,43,43,.72), rgba(28,28,28,.72)); transition: transform .22s ease, background .22s ease, box-shadow .22s ease, border .22s ease; }
+    .track-card:hover { z-index: 2; transform: translateY(-5px); border-color: rgba(29,185,84,.34); background: #303030; box-shadow: 0 16px 28px rgba(0,0,0,.25); }
+    .track-card .quick-actions { opacity: 0; transform: translateY(7px); transition: .18s ease; }
+    .track-card:hover .quick-actions, .track-card:focus-within .quick-actions { opacity: 1; transform: translateY(0); }
+    .artwork { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 10px; background: linear-gradient(140deg,#274839,#126e39); }
+    .artwork img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform .35s ease; }
+    .track-card:hover .artwork img { transform: scale(1.055); }
+    .artwork-fallback::after { content: '♪'; position: absolute; display:grid; place-items:center; inset:0; font-size: 2rem; color: rgba(255,255,255,.72); }
+    .play-circle { display: grid; place-items: center; width: 43px; height: 43px; border: 0; border-radius: 50%; color: #08160e; background: #1DB954; box-shadow: 0 8px 18px rgba(0,0,0,.32); transition: .18s ease; }
+    .play-circle:hover { transform: scale(1.08); background: #36dc70; }
+    .icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; color: #cfcfcf; background: transparent; transition: .18s; }
+    .icon-btn:hover { color: white; background: rgba(255,255,255,.12); }
+    .icon-btn.active { color: #1DB954; }
+    .primary-btn { border: 0; border-radius: 999px; background: #1DB954; color: #07140c; font-weight: 800; transition: .2s ease; }
+    .primary-btn:hover:not(:disabled) { transform: scale(1.025); background: #3ddd73; box-shadow: 0 10px 24px rgba(29,185,84,.24); }
+    .soft-btn { border: 1px solid rgba(255,255,255,.12); border-radius: 999px; color: #fff; background: rgba(255,255,255,.075); transition: .2s ease; }
+    .soft-btn:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.2); }
+    .search-box { display: flex; align-items: center; gap: 9px; width: min(550px, 100%); padding: 0 14px; color: #aaa; border: 1px solid rgba(255,255,255,.1); border-radius: 999px; background: rgba(35,35,35,.82); transition: .2s; }
+    .search-box:focus-within { border-color: rgba(29,185,84,.7); box-shadow: 0 0 0 4px rgba(29,185,84,.11); }
+    .search-box input { width: 100%; height: 47px; outline: 0; border: 0; color: white; background: transparent; }
+    .search-box input::placeholder { color: #898989; }
+    .player { position: fixed; z-index: 40; right: 0; bottom: 0; left: 0; height: 94px; padding: 10px 22px; background: rgba(24,24,24,.96); border-top: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(18px); }
+    .range { accent-color: #1DB954; cursor: pointer; }
+    .player-range { width: min(470px, 36vw); height: 4px; accent-color: #fff; }
+    .player-range:hover { accent-color: #1DB954; }
+    .playlist-cover { flex: none; display: grid; place-items: center; overflow: hidden; color: rgba(255,255,255,.92); font-size: 30px; font-weight: 900; letter-spacing: -.08em; border-radius: 10px; box-shadow: inset 0 1px rgba(255,255,255,.22); }
+    .playlist-cover span { filter: drop-shadow(0 3px 7px rgba(0,0,0,.3)); }
+    .modal-backdrop { position: fixed; z-index: 70; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(0,0,0,.68); backdrop-filter: blur(7px); }
+    .modal { width: min(460px, 100%); padding: 24px; border: 1px solid rgba(255,255,255,.12); border-radius: 20px; background: #252525; box-shadow: 0 28px 80px rgba(0,0,0,.57); animation: modalIn .2s ease both; }
+    @keyframes modalIn { from { opacity:0; transform: translateY(12px) scale(.98) } to { opacity:1; transform:none } }
+    .form-field { width: 100%; height: 48px; padding: 0 14px; outline: 0; color: white; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; background: #151515; transition: .2s; }
+    .form-field:focus { border-color: #1DB954; box-shadow: 0 0 0 3px rgba(29,185,84,.12); }
+    .form-field::placeholder { color: #777; }
+    .empty-state { display: grid; min-height: 225px; place-items: center; padding: 36px; text-align: center; border: 1px dashed rgba(255,255,255,.16); border-radius: 17px; background: rgba(255,255,255,.025); }
+    .skeleton { overflow:hidden; border-radius: 12px; background: linear-gradient(100deg,#242424 20%,#343434 35%,#242424 50%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+    @keyframes shimmer { to { background-position-x: -200%; } }
+    #youtube-player { position: fixed; width: 1px; height: 1px; left: -5px; bottom: -5px; overflow: hidden; pointer-events: none; opacity: .01; }
+    #toastRegion { position: fixed; z-index: 100; top: 18px; right: 18px; display: grid; gap: 9px; width: min(390px, calc(100vw - 36px)); }
+    .toast { padding: 12px 14px; border: 1px solid rgba(255,255,255,.13); border-left: 3px solid #1DB954; border-radius: 10px; color: white; background: rgba(35,35,35,.96); box-shadow: 0 12px 32px rgba(0,0,0,.34); animation: slideIn .25s ease; }
+    .toast.error { border-left-color: #ff5b65; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(18px) } to { opacity: 1; transform: translateX(0) } }
+    .auth-orb { position: absolute; width: 340px; height: 340px; border-radius: 50%; filter: blur(2px); opacity: .42; background: radial-gradient(circle at 28% 28%, #56ec86, #126d3a 45%, transparent 70%); }
+    .auth-panel { width: min(470px, calc(100vw - 32px)); }
+    .cover-choice { display:grid; place-items:center; width:45px; height:45px; border: 2px solid transparent; border-radius: 10px; background: #171717; font-size: 21px; transition:.16s; }
+    .cover-choice:hover, .cover-choice.selected { border-color: #1DB954; background:#263b2e; }
+    .track-row { display:grid; grid-template-columns: 52px minmax(0,1fr) auto; align-items:center; gap:13px; padding: 9px 11px; border-radius: 10px; transition:.17s; }
+    .track-row:hover { background: rgba(255,255,255,.08); }
+    .auth-mode-link { color: #1DB954; background: transparent; border:0; padding:0; font-weight: 700; text-decoration: underline; }
+    .hide { display: none !important; }
+    @media (max-width: 900px) { .sidebar { width: 220px; } .main { margin-left:220px; padding:22px 21px 145px; } .player { padding-inline: 14px; } }
+    @media (max-width: 700px) { .sidebar { width: 74px; padding-inline: 9px; } .sidebar .logo-text, .sidebar .nav-label, .sidebar .profile-copy, .sidebar .library-title, .sidebar .playlist-copy, .sidebar .logout-label { display:none; } .sidebar .nav-item { justify-content:center; padding:12px; } .sidebar-playlist { justify-content:center; padding:9px; } .sidebar .profile-card { justify-content:center; padding:8px; } .main { margin-left:74px; padding: 18px 15px 166px; } .player { height: 112px; padding: 8px 11px; } .player .player-artist, .player .volume-wrap, .player .time-wrap { display:none; } .player-range { width: min(310px, 42vw); } .track-card .quick-actions { opacity:1; transform:none; } }
+    @media (max-width: 450px) { .main { padding-inline: 12px; } .top-title { font-size: 1.5rem; } .track-row { grid-template-columns:43px minmax(0,1fr) auto; gap:8px; padding:8px; } .player-range { width: 32vw; } }
+  </style>
+</head>
+<body>
+  <!-- Authentication screen. This remains visible until Firebase reports a signed-in user. -->
+  <section id="authScreen" class="app-bg mesh fixed inset-0 z-[90] grid min-h-screen place-items-center overflow-auto p-4">
+    <div class="auth-orb -left-32 top-10"></div>
+    <div class="auth-orb -right-36 bottom-0" style="background:radial-gradient(circle at 28% 28%,#3f8464,#123d29 45%,transparent 70%)"></div>
+    <div class="auth-panel glass relative my-7 rounded-3xl p-7 sm:p-9">
+      <div class="mb-7 flex items-center gap-3">
+        <div class="grid h-11 w-11 place-items-center rounded-2xl bg-spotify text-2xl text-[#06180d] shadow-glow">♪</div>
+        <div>
+          <p class="m-0 text-xl font-black tracking-tight">CloudTune</p>
+          <p class="m-0 text-xs text-zinc-400">Your music, persisted in the cloud</p>
+        </div>
+      </div>
+      <div id="firebaseSetupNote" class="mb-5 hidden rounded-xl border border-amber-400/25 bg-amber-400/10 p-3 text-xs leading-5 text-amber-100"></div>
+      <h1 id="authTitle" class="m-0 text-3xl font-black tracking-tight">Welcome back</h1>
+      <p id="authSubtitle" class="mb-6 mt-2 text-sm leading-6 text-zinc-400">Log in to continue listening to your cloud library.</p>
+      <form id="authForm" novalidate>
+        <div id="usernameWrap" class="mb-4 hide">
+          <label for="usernameInput" class="mb-2 block text-sm font-semibold text-zinc-200">Unique username</label>
+          <input id="usernameInput" class="form-field" minlength="3" maxlength="20" autocomplete="username" placeholder="e.g. melody.maker" />
+          <p id="usernameStatus" class="mt-2 min-h-[18px] text-xs text-zinc-400" aria-live="polite"></p>
+        </div>
+        <div class="mb-4">
+          <label for="emailInput" class="mb-2 block text-sm font-semibold text-zinc-200">Email address</label>
+          <input id="emailInput" class="form-field" type="email" autocomplete="email" placeholder="you@example.com" required />
+        </div>
+        <div class="mb-2">
+          <label for="passwordInput" class="mb-2 block text-sm font-semibold text-zinc-200">Password</label>
+          <input id="passwordInput" class="form-field" type="password" minlength="6" autocomplete="current-password" placeholder="At least 6 characters" required />
+        </div>
+        <p id="authError" class="my-3 min-h-[20px] text-sm text-rose-400" aria-live="assertive"></p>
+        <button id="authSubmit" type="submit" class="primary-btn mt-1 h-12 w-full">Log in</button>
+      </form>
+      <p class="mb-0 mt-6 text-center text-sm text-zinc-400"><span id="authSwitchCopy">New to CloudTune?</span> <button id="authModeToggle" class="auth-mode-link" type="button">Create an account</button></p>
+      <p class="mb-0 mt-5 text-center text-[11px] text-zinc-500">Powered by Firebase Authentication &amp; Firestore</p>
+    </div>
+  </section>
+
+  <!-- Main application. It becomes visible after successful authentication. -->
+  <div id="appShell" class="hide app-bg min-h-screen">
+    <aside class="sidebar">
+      <button id="brandHome" class="mb-7 flex items-center gap-3 border-0 bg-transparent px-2 text-left text-white" aria-label="Go to home">
+        <span class="grid h-10 w-10 place-items-center rounded-xl bg-spotify text-xl font-black text-[#06180d]">♪</span>
+        <span class="logo-text"><span class="block text-lg font-black leading-5 tracking-tight">CloudTune</span><span class="block text-[10px] font-medium uppercase tracking-[.18em] text-spotify">Cloud music</span></span>
+      </button>
+
+      <nav aria-label="Primary navigation">
+        <button class="nav-item active" data-action="nav" data-view="home"><span data-icon="home"></span><span class="nav-label font-semibold">Home</span></button>
+        <button class="nav-item" data-action="nav" data-view="search"><span data-icon="search"></span><span class="nav-label font-semibold">Search</span></button>
+        <button class="nav-item" data-action="nav" data-view="playlists"><span data-icon="library"></span><span class="nav-label font-semibold">My Playlists</span></button>
+      </nav>
+
+      <div class="mt-6 border-t border-white/10 pt-5">
+        <button class="soft-btn flex w-full items-center justify-center gap-2 px-3 py-2.5 text-sm font-bold" data-action="open-create-playlist"><span data-icon="plus"></span><span class="nav-label">Create playlist</span></button>
+      </div>
+
+      <div class="mt-6">
+        <div class="library-title mb-2 flex items-center justify-between px-2 text-[11px] font-bold uppercase tracking-[.14em] text-zinc-500"><span>Your library</span><span id="playlistCount">0</span></div>
+        <div id="sidebarPlaylists" class="space-y-1"></div>
+      </div>
+
+      <div id="userProfileCard" class="profile-card glass absolute bottom-[112px] left-3 right-3 flex items-center gap-3 rounded-xl p-2.5"></div>
+      <button class="nav-item absolute bottom-[57px] left-3 right-3 w-auto" data-action="logout"><span data-icon="logout"></span><span class="logout-label nav-label font-semibold">Log out</span></button>
+    </aside>
+
+    <main class="main">
+      <header class="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p id="eyebrow" class="m-0 text-xs font-bold uppercase tracking-[.18em] text-spotify">Your cloud library</p>
+          <h1 id="pageTitle" class="top-title m-0 mt-1 text-3xl font-black tracking-tight sm:text-4xl">Good to see you</h1>
+        </div>
+        <form id="globalSearchForm" class="search-box" role="search">
+          <span data-icon="search"></span>
+          <input id="globalSearchInput" aria-label="Search YouTube Music" autocomplete="off" placeholder="Search artists, songs, albums…" />
+          <kbd class="hidden rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-zinc-500 sm:block">Enter</kbd>
+        </form>
+      </header>
+      <div id="viewRoot"></div>
+    </main>
+
+    <!-- The YouTube IFrame Player API replaces this 1px node. Audio continues through the persistent player bar. -->
+    <div id="youtube-player" aria-hidden="true"></div>
+
+    <footer id="audioPlayer" class="player"></footer>
+  </div>
+
+  <!-- Create playlist modal -->
+  <div id="createPlaylistModal" class="modal-backdrop hide" role="dialog" aria-modal="true" aria-labelledby="createPlaylistTitle">
+    <section class="modal">
+      <div class="mb-6 flex items-start justify-between gap-5">
+        <div><p class="m-0 text-xs font-bold uppercase tracking-[.15em] text-spotify">New collection</p><h2 id="createPlaylistTitle" class="m-0 mt-1 text-2xl font-black">Create a playlist</h2></div>
+        <button class="icon-btn" data-action="close-modals" aria-label="Close"><span data-icon="close"></span></button>
+      </div>
+      <form id="createPlaylistForm">
+        <label for="playlistNameInput" class="mb-2 block text-sm font-semibold">Playlist name</label>
+        <input id="playlistNameInput" class="form-field" maxlength="60" required placeholder="Late Night Coding" />
+        <p class="mb-2 mt-5 text-sm font-semibold">Choose cover mood</p>
+        <div id="coverPicker" class="flex flex-wrap gap-2" aria-label="Playlist cover choices"></div>
+        <button type="submit" class="primary-btn mt-7 h-11 w-full">Create playlist</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- Add-to-playlist modal -->
+  <div id="addToPlaylistModal" class="modal-backdrop hide" role="dialog" aria-modal="true" aria-labelledby="addPlaylistTitle">
+    <section class="modal">
+      <div class="mb-5 flex items-start justify-between gap-5">
+        <div><p class="m-0 text-xs font-bold uppercase tracking-[.15em] text-spotify">Add track</p><h2 id="addPlaylistTitle" class="m-0 mt-1 text-2xl font-black">Choose a playlist</h2></div>
+        <button class="icon-btn" data-action="close-modals" aria-label="Close"><span data-icon="close"></span></button>
+      </div>
+      <div id="addTrackPreview" class="mb-4"></div>
+      <div id="playlistChoices" class="max-h-72 space-y-2 overflow-y-auto pr-1"></div>
+    </section>
+  </div>
+
+  <div id="toastRegion" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    /*
+      CloudTune: framework-free Firebase + YouTube SPA
+      ------------------------------------------------
+      1. Replace the seven Firebase values below with your web app config.
+      2. Enable Email/Password in Firebase Authentication.
+      3. Create a Firestore database and apply the rules in FIREBASE_SETUP.md.
+      4. Enable YouTube Data API v3 and replace YOUTUBE_API_KEY.
+    */
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import {
+      getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+      signOut, onAuthStateChanged, updateProfile, setPersistence,
+      browserLocalPersistence, deleteUser
+    } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+    import {
+      getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc,
+      deleteDoc, query, where, limit, serverTimestamp, onSnapshot,
+      runTransaction, updateDoc, writeBatch
+    } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+    // ===================== CONFIGURATION (replace placeholders) =====================
+    const firebaseConfig = {
+      apiKey: 'YOUR_FIREBASE_API_KEY',
+      authDomain: 'YOUR_FIREBASE_AUTH_DOMAIN',
+      projectId: 'YOUR_FIREBASE_PROJECT_ID',
+      storageBucket: 'YOUR_FIREBASE_STORAGE_BUCKET',
+      messagingSenderId: 'YOUR_FIREBASE_MESSAGING_SENDER_ID',
+      appId: 'YOUR_FIREBASE_APP_ID',
+      measurementId: 'YOUR_FIREBASE_MEASUREMENT_ID'
+    };
+    const YOUTUBE_API_KEY = 'YOUR_YOUTUBE_DATA_API_KEY';
+    // ================================================================================
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const firebaseConfigured = !Object.values(firebaseConfig).some(value => String(value).includes('YOUR_'));
+    const youtubeConfigured = YOUTUBE_API_KEY && !YOUTUBE_API_KEY.includes('YOUR_');
+
+    // A single state object keeps this vanilla-JS SPA predictable and easy to inspect.
+    const state = {
+      activeUser: null,
+      profile: null,
+      view: 'home',
+      playlists: [],
+      selectedPlaylistId: null,
+      selectedPlaylistTracks: [],
+      pendingSong: null,
+      selectedCover: '✦',
+      sources: { trending: [], search: [], playlist: [] },
+      searchQuery: '',
+      loadingTrending: false,
+      unsubscribePlaylists: null,
+      unsubscribeTracks: null,
+      ytPlayer: null,
+      playerInitPromise: null,
+      playerReady: false,
+      currentTrack: null,
+      currentQueue: [],
+      currentQueueIndex: -1,
+      isPlaying: false,
+      muted: false,
+      volume: 76
+    };
+
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const icons = {
+      home: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+      search: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
+      library: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22.5z"/><path d="M4 5.5v15"/><path d="M8 7h8M8 11h8"/></svg>',
+      plus: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+      logout: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M21 3v18H10"/></svg>',
+      close: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+      play: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.55.83l10-6.8a1 1 0 0 0 0-1.66l-10-6.8A1 1 0 0 0 8 5.2Z"/></svg>',
+      pause: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>',
+      next: '<svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="m5 5 10 7-10 7V5Zm11 0h3v14h-3z"/></svg>',
+      prev: '<svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M19 5 9 12l10 7V5ZM5 5h3v14H5z"/></svg>',
+      volume: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10H4Z"/><path d="M16 9.5a4 4 0 0 1 0 5M18.5 7a7.5 7.5 0 0 1 0 10"/></svg>',
+      muted: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10H4Z"/><path d="m17 10 4 4m0-4-4 4"/></svg>',
+      trash: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg>',
+      more: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/></svg>',
+      music: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>',
+      check: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12 4.2 4L19 6.5"/></svg>'
+    };
+
+    // Add SVGs to the static DOM after it has loaded, keeping the HTML readable.
+    $$('[data-icon]').forEach(node => { node.innerHTML = icons[node.dataset.icon] || ''; });
+
+    function escapeHTML(value = '') {
+      return String(value).replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char]);
+    }
+    function escapeAttr(value = '') { return escapeHTML(value); }
+    function shortText(value = '', length = 45) { return value.length > length ? `${value.slice(0, length - 1)}…` : value; }
+    function initial(value = '?') { return (value.trim().charAt(0) || '?').toUpperCase(); }
+    function normaliseUsername(username) { return username.trim().toLowerCase(); }
+    function playlistById(id) { return state.playlists.find(playlist => playlist.id === id); }
+    function trackById(videoId) {
+      return Object.values(state.sources).flat().find(track => track.videoId === videoId) || state.selectedPlaylistTracks.find(track => track.videoId === videoId) || state.currentTrack;
+    }
+    function hashCode(text = '') { return [...text].reduce((hash, char) => ((hash << 5) - hash) + char.charCodeAt(0) | 0, 0); }
+    function coverStyle(seed = '') {
+      const hue = Math.abs(hashCode(seed)) % 360;
+      return `background:linear-gradient(135deg,hsl(${hue} 62% 43%),hsl(${(hue + 64) % 360} 66% 19%));`;
+    }
+    function formatTime(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+      const mins = Math.floor(seconds / 60);
+      return `${mins}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+    }
+    function friendlyError(error) {
+      const code = error?.code || '';
+      if (error?.message === 'USERNAME_TAKEN' || code.includes('username-taken')) return 'Username already selected, choose another.';
+      if (code.includes('email-already-in-use')) return 'An account with this email already exists.';
+      if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) return 'Email or password is incorrect.';
+      if (code.includes('weak-password')) return 'Password must contain at least 6 characters.';
+      if (code.includes('invalid-email')) return 'Enter a valid email address.';
+      if (code.includes('network-request-failed')) return 'Network error. Check your connection and try again.';
+      if (String(error?.message).includes('Firebase is not configured')) return error.message;
+      return error?.message || 'Something went wrong. Please try again.';
+    }
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type === 'error' ? 'error' : ''}`;
+      toast.textContent = message;
+      $('#toastRegion').append(toast);
+      setTimeout(() => toast.remove(), 4200);
+    }
+    function setButtonBusy(button, busy, label) {
+      if (!button) return;
+      button.disabled = busy;
+      if (busy) { button.dataset.previousLabel = button.textContent; button.textContent = label || 'Please wait…'; }
+      else if (button.dataset.previousLabel) { button.textContent = button.dataset.previousLabel; delete button.dataset.previousLabel; }
+    }
+    function requireFirebase() {
+      if (!firebaseConfigured) throw new Error('Firebase is not configured. Replace the placeholders in index.html first.');
+    }
+
+    // ========================= AUTHENTICATION =========================
+    // Checks Firestore's public-safe username index first. During final signup, once Firebase Auth
+    // has created the pending user, it also queries `users.usernameLower` as required.
+    async function checkUsernameUnique(username) {
+      requireFirebase();
+      const cleaned = normaliseUsername(username);
+      if (!/^[a-z0-9._-]{3,20}$/.test(cleaned)) throw new Error('Use 3–20 lowercase letters, numbers, dots, underscores, or hyphens.');
+
+      const indexDoc = await getDoc(doc(db, 'usernames', cleaned));
+      if (indexDoc.exists()) return false;
+      // A signed-in user can perform the requested users-collection query without exposing
+      // every profile (or its email address) to unauthenticated username-availability checks.
+      if (!auth.currentUser) return true;
+      const profileQuery = query(collection(db, 'users'), where('usernameLower', '==', cleaned), limit(1));
+      const matchingProfiles = await getDocs(profileQuery);
+      return matchingProfiles.empty;
+    }
+
+    // Creates an Auth user, checks/reserves a unique username, and persists its Firestore profile.
+    async function handleSignUp(email, password, username) {
+      requireFirebase();
+      const cleaned = normaliseUsername(username);
+      if (!/^[a-z0-9._-]{3,20}$/.test(cleaned)) throw new Error('Use 3–20 lowercase letters, numbers, dots, underscores, or hyphens.');
+
+      let credential;
+      try {
+        credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        const user = credential.user;
+        const unique = await checkUsernameUnique(cleaned);
+        if (!unique) throw new Error('USERNAME_TAKEN');
+        const profile = { email: user.email, username: username.trim(), usernameLower: cleaned, createdAt: serverTimestamp() };
+
+        // The transaction prevents two simultaneous browser registrations from owning the same name.
+        await runTransaction(db, async transaction => {
+          const usernameRef = doc(db, 'usernames', cleaned);
+          const claimedName = await transaction.get(usernameRef);
+          if (claimedName.exists()) throw new Error('USERNAME_TAKEN');
+          transaction.set(usernameRef, { uid: user.uid, username: username.trim(), createdAt: serverTimestamp() });
+          transaction.set(doc(db, 'users', user.uid), profile);
+        });
+
+        await updateProfile(user, { displayName: username.trim() });
+        state.profile = { ...profile, createdAt: new Date() };
+        return user;
+      } catch (error) {
+        // Avoid leaving an orphaned Auth record if a username race loses after Auth account creation.
+        if (credential?.user && error?.message === 'USERNAME_TAKEN') {
+          await deleteUser(credential.user).catch(() => {});
+        }
+        throw error;
+      }
+    }
+
+    async function handleLogin(email, password) {
+      requireFirebase();
+      return signInWithEmailAndPassword(auth, email.trim(), password);
+    }
+
+    async function loadUserProfile(user) {
+      const profileSnapshot = await getDoc(doc(db, 'users', user.uid));
+      if (profileSnapshot.exists()) return { id: profileSnapshot.id, ...profileSnapshot.data() };
+      // Useful fallback if an administrator imported Auth users before their Firestore documents existed.
+      return { id: user.uid, email: user.email || '', username: user.displayName || (user.email || 'listener').split('@')[0] };
+    }
+
+    function renderProfileCard() {
+      const profile = state.profile || {};
+      const name = profile.username || state.activeUser?.displayName || 'Listener';
+      const email = profile.email || state.activeUser?.email || '';
+      $('#userProfileCard').innerHTML = `
+        <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-spotify to-emerald-800 text-sm font-black text-[#07150d]">${escapeHTML(initial(name))}</div>
+        <div class="profile-copy min-w-0"><p class="m-0 truncate text-sm font-bold text-white">${escapeHTML(name)}</p><p class="m-0 truncate text-[11px] text-zinc-400">${escapeHTML(email)}</p></div>`;
+    }
+
+    // ========================= PLAYLIST DATA =========================
+    function serialiseTrack(songData) {
+      return {
+        videoId: songData.videoId,
+        title: songData.title || 'Untitled track',
+        artist: songData.artist || 'YouTube Music',
+        thumbnail: songData.thumbnail || '',
+        publishedAt: songData.publishedAt || '',
+        addedAt: serverTimestamp()
+      };
+    }
+
+    // Attaches the real-time Firestore listener to /users/{uid}/playlists.
+    async function loadUserPlaylists() {
+      if (!state.activeUser) return;
+      const playlistsRef = collection(db, 'users', state.activeUser.uid, 'playlists');
+      state.unsubscribePlaylists?.();
+
+      const applyPlaylists = snapshot => {
+        state.playlists = snapshot.docs.map(item => ({ id: item.id, ...item.data() }))
+          .sort((a, b) => (b.updatedAt?.seconds || b.createdAt?.seconds || 0) - (a.updatedAt?.seconds || a.createdAt?.seconds || 0));
+        renderSidebarPlaylists();
+        if (state.view === 'playlists') renderPlaylistsView();
+        renderAddPlaylistChoices();
+      };
+      try {
+        applyPlaylists(await getDocs(playlistsRef));
+        state.unsubscribePlaylists = onSnapshot(playlistsRef, applyPlaylists, error => showToast(`Playlist sync error: ${friendlyError(error)}`, 'error'));
+      } catch (error) {
+        showToast(`Could not load playlists: ${friendlyError(error)}`, 'error');
+      }
+    }
+
+    // Creates a document in the required path: users/{uid}/playlists/{playlistId}.
+    async function createPlaylist(playlistName, coverSymbol = state.selectedCover) {
+      if (!state.activeUser) throw new Error('Please log in first.');
+      const name = playlistName.trim();
+      if (!name) throw new Error('Give your playlist a name.');
+      const playlistRef = await addDoc(collection(db, 'users', state.activeUser.uid, 'playlists'), {
+        name,
+        coverSymbol: coverSymbol || '✦',
+        coverSeed: `${name}-${Date.now()}`,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      showToast(`“${name}” was created.`);
+      return playlistRef.id;
+    }
+
+    // Adds/upserts a song by YouTube video ID, so the same track cannot appear twice in a playlist.
+    async function addSongToPlaylist(playlistId, songData) {
+      if (!state.activeUser) throw new Error('Please log in first.');
+      if (!playlistId || !songData?.videoId) throw new Error('A valid playlist and song are required.');
+      const baseRef = doc(db, 'users', state.activeUser.uid, 'playlists', playlistId);
+      await setDoc(doc(baseRef, 'tracks', songData.videoId), serialiseTrack(songData), { merge: true });
+      await updateDoc(baseRef, { updatedAt: serverTimestamp() });
+      showToast(`Added “${shortText(songData.title, 34)}” to ${playlistById(playlistId)?.name || 'playlist'}.`);
+    }
+
+    function subscribePlaylistTracks(playlistId) {
+      state.unsubscribeTracks?.();
+      state.selectedPlaylistTracks = [];
+      state.sources.playlist = [];
+      if (!playlistId || !state.activeUser) return;
+      const tracksRef = collection(db, 'users', state.activeUser.uid, 'playlists', playlistId, 'tracks');
+      state.unsubscribeTracks = onSnapshot(tracksRef, snapshot => {
+        state.selectedPlaylistTracks = snapshot.docs.map(item => ({ id: item.id, ...item.data() }))
+          .sort((a, b) => (b.addedAt?.seconds || 0) - (a.addedAt?.seconds || 0));
+        state.sources.playlist = state.selectedPlaylistTracks;
+        if (state.view === 'playlists' && state.selectedPlaylistId === playlistId) renderPlaylistsView();
+      }, error => showToast(`Track sync error: ${friendlyError(error)}`, 'error'));
+    }
+
+    async function removeTrackFromPlaylist(playlistId, videoId) {
+      if (!state.activeUser) return;
+      await deleteDoc(doc(db, 'users', state.activeUser.uid, 'playlists', playlistId, 'tracks', videoId));
+      await updateDoc(doc(db, 'users', state.activeUser.uid, 'playlists', playlistId), { updatedAt: serverTimestamp() });
+      showToast('Track removed from playlist.');
+    }
+
+    async function deletePlaylist(playlistId) {
+      if (!state.activeUser) return;
+      const selected = playlistById(playlistId);
+      if (!confirm(`Delete “${selected?.name || 'this playlist'}” and all of its tracks?`)) return;
+      const parentRef = doc(db, 'users', state.activeUser.uid, 'playlists', playlistId);
+      const tracks = await getDocs(collection(parentRef, 'tracks'));
+      const batch = writeBatch(db);
+      tracks.docs.forEach(track => batch.delete(track.ref));
+      batch.delete(parentRef);
+      await batch.commit();
+      if (state.selectedPlaylistId === playlistId) {
+        state.selectedPlaylistId = null;
+        state.unsubscribeTracks?.();
+      }
+      showToast('Playlist deleted.');
+    }
+
+    // ======================= YOUTUBE MUSIC SEARCH =======================
+    function mapYouTubeSearchItem(item) {
+      return {
+        videoId: item.id?.videoId || item.id,
+        title: item.snippet?.title || 'Untitled track',
+        artist: item.snippet?.channelTitle || 'YouTube Music',
+        thumbnail: item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.default?.url || '',
+        publishedAt: item.snippet?.publishedAt || ''
+      };
+    }
+
+    // Uses YouTube Data API v3 search endpoint for music-category videos.
+    async function searchYouTubeMusic(queryText) {
+      const queryValue = queryText.trim();
+      if (!queryValue) return [];
+      if (!youtubeConfigured) throw new Error('YouTube is not configured. Replace YOUTUBE_API_KEY in index.html first.');
+      const parameters = new URLSearchParams({
+        part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: '18', q: queryValue, key: YOUTUBE_API_KEY
+      });
+      const response = await fetch(`https://www.googleapis.com/youtube/v3/search?${parameters}`);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload?.error?.message || 'YouTube search failed.');
+      return (payload.items || []).map(mapYouTubeSearchItem).filter(track => track.videoId);
+    }
+
+    async function loadTrendingMusic() {
+      if (state.loadingTrending) return;
+      state.loadingTrending = true;
+      if (state.view === 'home') renderHomeView();
+      try {
+        if (!youtubeConfigured) throw new Error('YouTube API key needs to be configured to load Top Music.');
+        const params = new URLSearchParams({ part: 'snippet', chart: 'mostPopular', videoCategoryId: '10', regionCode: 'PK', maxResults: '18', key: YOUTUBE_API_KEY });
+        const response = await fetch(`https://www.googleapis.com/youtube/v3/videos?${params}`);
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload?.error?.message || 'Could not load Top Music.');
+        state.sources.trending = (payload.items || []).map(mapYouTubeSearchItem).filter(track => track.videoId);
+      } catch (error) {
+        // Some projects do not have chart access for every country. A music search remains a good API fallback.
+        try {
+          state.sources.trending = youtubeConfigured ? await searchYouTubeMusic('top music hits') : [];
+        } catch (_) { state.sources.trending = []; }
+        if (!state.sources.trending.length) showToast(friendlyError(error), 'error');
+      } finally {
+        state.loadingTrending = false;
+        if (state.view === 'home') renderHomeView();
+      }
+    }
+
+    async function runSearch(queryValue) {
+      const cleaned = queryValue.trim();
+      if (!cleaned) return;
+      state.searchQuery = cleaned;
+      state.view = 'search';
+      renderCurrentView();
+      try {
+        const tracks = await searchYouTubeMusic(cleaned);
+        // Drop stale responses if a faster, newer search has already been submitted.
+        if (state.searchQuery !== cleaned) return;
+        state.sources.search = tracks;
+      } catch (error) {
+        state.sources.search = [];
+        showToast(friendlyError(error), 'error');
+      }
+      if (state.view === 'search') renderSearchView();
+    }
+
+    // ======================== YOUTUBE IFRAME PLAYER ========================
+    function loadYouTubeIframeAPI() {
+      if (window.YT?.Player) return Promise.resolve();
+      if (window.__cloudTuneYTApiPromise) return window.__cloudTuneYTApiPromise;
+      window.__cloudTuneYTApiPromise = new Promise((resolve, reject) => {
+        const previousCallback = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          if (typeof previousCallback === 'function') previousCallback();
+          resolve();
+        };
+        const existing = $('#youtubeIframeApi');
+        if (!existing) {
+          const script = document.createElement('script');
+          script.id = 'youtubeIframeApi';
+          script.src = 'https://www.youtube.com/iframe_api';
+          script.onerror = () => reject(new Error('Could not load the YouTube IFrame Player API.'));
+          document.head.append(script);
+        }
+      });
+      return window.__cloudTuneYTApiPromise;
+    }
+
+    async function ensureYouTubePlayer() {
+      if (state.playerReady && state.ytPlayer) return state.ytPlayer;
+      if (state.playerInitPromise) return state.playerInitPromise;
+      state.playerInitPromise = loadYouTubeIframeAPI().then(() => new Promise((resolve, reject) => {
+        try {
+          state.ytPlayer = new window.YT.Player('youtube-player', {
+            height: '1', width: '1',
+            playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1 },
+            events: {
+              onReady: event => {
+                state.playerReady = true;
+                event.target.setVolume(state.volume);
+                resolve(event.target);
+              },
+              onStateChange: onYouTubePlayerStateChange,
+              onError: event => showToast(`This YouTube track cannot be played (player error ${event.data}).`, 'error')
+            }
+          });
+        } catch (error) { reject(error); }
+      }));
+      return state.playerInitPromise;
+    }
+
+    function onYouTubePlayerStateChange(event) {
+      const playerState = event.data;
+      if (playerState === window.YT.PlayerState.PLAYING) state.isPlaying = true;
+      if (playerState === window.YT.PlayerState.PAUSED || playerState === window.YT.PlayerState.CUED) state.isPlaying = false;
+      if (playerState === window.YT.PlayerState.ENDED) { state.isPlaying = false; nextSong(); }
+      renderAudioPlayer();
+    }
+
+    // Required player control: selected video is loaded into the hidden YouTube iframe and heard through the player bar.
+    async function playSong(videoId, source = 'search') {
+      const sourceTracks = state.sources[source] || [];
+      const track = sourceTracks.find(item => item.videoId === videoId) || trackById(videoId);
+      if (!track?.videoId) return;
+      state.currentTrack = track;
+      state.currentQueue = sourceTracks.length ? sourceTracks : [track];
+      state.currentQueueIndex = Math.max(0, state.currentQueue.findIndex(item => item.videoId === videoId));
+      state.isPlaying = true;
+      renderAudioPlayer();
+      try {
+        const player = await ensureYouTubePlayer();
+        player.loadVideoById(videoId);
+        player.playVideo();
+      } catch (error) {
+        state.isPlaying = false;
+        renderAudioPlayer();
+        showToast(friendlyError(error), 'error');
+      }
+    }
+
+    function pauseSong() {
+      if (state.ytPlayer && state.playerReady) state.ytPlayer.pauseVideo();
+      state.isPlaying = false;
+      renderAudioPlayer();
+    }
+    function resumeSong() {
+      if (state.ytPlayer && state.playerReady) state.ytPlayer.playVideo();
+      else if (state.currentTrack) playSong(state.currentTrack.videoId, 'search');
+      state.isPlaying = true;
+      renderAudioPlayer();
+    }
+    function seekTo(seconds) {
+      if (state.ytPlayer && state.playerReady) state.ytPlayer.seekTo(Number(seconds), true);
+    }
+    function nextSong() {
+      if (!state.currentQueue.length) return;
+      const nextIndex = (state.currentQueueIndex + 1) % state.currentQueue.length;
+      playSong(state.currentQueue[nextIndex].videoId, findTrackSource(state.currentQueue[nextIndex].videoId));
+    }
+    function previousSong() {
+      if (!state.currentQueue.length) return;
+      const elapsed = safePlayerCall('getCurrentTime', 0);
+      if (elapsed > 4) { seekTo(0); return; }
+      const previousIndex = (state.currentQueueIndex - 1 + state.currentQueue.length) % state.currentQueue.length;
+      playSong(state.currentQueue[previousIndex].videoId, findTrackSource(state.currentQueue[previousIndex].videoId));
+    }
+    function findTrackSource(videoId) {
+      return Object.keys(state.sources).find(key => state.sources[key].some(track => track.videoId === videoId)) || 'search';
+    }
+    function safePlayerCall(method, fallback) {
+      try { return state.ytPlayer?.[method]?.() ?? fallback; } catch (_) { return fallback; }
+    }
+
+    // Make the requested functions easy to call from browser DevTools during capstone demonstrations.
+    Object.assign(window, { checkUsernameUnique, handleSignUp, handleLogin, searchYouTubeMusic, createPlaylist, addSongToPlaylist, loadUserPlaylists, playSong, pauseSong, seekTo });
+
+    // ============================== RENDERING ==============================
+    function renderSidebarPlaylists() {
+      $('#playlistCount').textContent = state.playlists.length;
+      const target = $('#sidebarPlaylists');
+      if (!state.playlists.length) {
+        target.innerHTML = '<p class="library-title px-2 text-xs leading-5 text-zinc-500">Create playlists to save the tracks you love.</p>';
+        return;
+      }
+      target.innerHTML = state.playlists.map(playlist => `
+        <button class="sidebar-playlist" data-action="open-playlist" data-playlist-id="${escapeAttr(playlist.id)}" title="${escapeAttr(playlist.name)}">
+          ${playlistCoverHTML(playlist, 'h-8 w-8 text-base')}<span class="playlist-copy min-w-0"><span class="block truncate text-xs font-semibold">${escapeHTML(playlist.name)}</span><span class="block text-[10px] text-zinc-500">Playlist</span></span>
+        </button>`).join('');
+    }
+    function playlistCoverHTML(playlist, className = 'h-16 w-16') {
+      const symbol = escapeHTML(playlist.coverSymbol || initial(playlist.name));
+      return `<div class="playlist-cover ${className}" style="${coverStyle(playlist.coverSeed || playlist.name)}"><span>${symbol}</span></div>`;
+    }
+    function renderTrackCard(track, source) {
+      const image = track.thumbnail ? `<img src="${escapeAttr(track.thumbnail)}" alt="" loading="lazy" onerror="this.style.display='none';this.parentElement.classList.add('artwork-fallback')">` : '';
+      const active = state.currentTrack?.videoId === track.videoId;
+      return `<article class="track-card animate-fade-up">
+        <div class="artwork ${image ? '' : 'artwork-fallback'}">${image}
+          <div class="quick-actions absolute inset-x-2 bottom-2 flex items-center justify-between">
+            <button class="icon-btn bg-black/35 backdrop-blur-sm" data-action="open-add" data-video-id="${escapeAttr(track.videoId)}" aria-label="Add ${escapeAttr(track.title)} to playlist" title="Add to playlist">${icons.plus}</button>
+            <button class="play-circle" data-action="play-track" data-source="${escapeAttr(source)}" data-video-id="${escapeAttr(track.videoId)}" aria-label="Play ${escapeAttr(track.title)}">${active && state.isPlaying ? icons.pause : icons.play}</button>
+          </div>
+        </div>
+        <div class="mt-3 min-w-0"><h3 class="m-0 truncate text-sm font-bold text-white" title="${escapeAttr(track.title)}">${escapeHTML(track.title)}</h3><p class="m-0 mt-1 truncate text-xs text-zinc-400" title="${escapeAttr(track.artist)}">${escapeHTML(track.artist)}</p></div>
+      </article>`;
+    }
+    function skeletonCards(amount = 6) { return Array.from({ length: amount }, () => '<div class="skeleton aspect-[.78] min-h-48"></div>').join(''); }
+    function apiSetupEmpty(kind = 'music') {
+      return `<section class="empty-state"><div><div class="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-spotify/15 text-spotify">${icons.music}</div><h3 class="m-0 text-lg font-bold">Connect YouTube to discover ${kind}</h3><p class="mx-auto mb-0 mt-2 max-w-md text-sm leading-6 text-zinc-400">Add a valid YouTube Data API v3 key to <code class="rounded bg-white/10 px-1.5 py-0.5 text-zinc-200">YOUTUBE_API_KEY</code> in index.html, then reload the app.</p></div></section>`;
+    }
+    function renderHomeView() {
+      $('#eyebrow').textContent = 'Your cloud library';
+      $('#pageTitle').textContent = `Good to see you, ${state.profile?.username || 'listener'}`;
+      const grid = state.loadingTrending ? skeletonCards() : state.sources.trending.map(track => renderTrackCard(track, 'trending')).join('');
+      $('#viewRoot').innerHTML = `
+        <section class="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-emerald-900/80 via-[#1c4430] to-[#242424] p-6 sm:p-9">
+          <div class="absolute -right-14 -top-20 h-64 w-64 rounded-full bg-spotify/20 blur-3xl"></div>
+          <div class="relative max-w-2xl"><p class="m-0 text-xs font-bold uppercase tracking-[.2em] text-emerald-200">University cloud music project</p><h2 class="mb-3 mt-3 text-3xl font-black tracking-tight sm:text-5xl">Play it. Save it.<br>Own your vibe.</h2><p class="mb-6 max-w-xl text-sm leading-6 text-zinc-200">Search millions of music videos with YouTube, then keep your personal collections synced live with Firebase.</p>
+            <form id="heroSearchForm" class="search-box max-w-xl bg-[#151515]/80"><span>${icons.search}</span><input id="heroSearchInput" aria-label="Find music" autocomplete="off" placeholder="What do you want to play?" /><button class="primary-btn mr-[-8px] px-5 py-2 text-sm" type="submit">Search</button></form>
+          </div>
+        </section>
+        <section class="mt-10"><div class="mb-5 flex items-end justify-between gap-4"><div><p class="m-0 text-xs font-bold uppercase tracking-[.16em] text-spotify">Fresh from YouTube</p><h2 class="m-0 mt-1 text-2xl font-black">Top Music</h2></div><button class="soft-btn px-4 py-2 text-xs font-bold" data-action="refresh-trending">Refresh</button></div>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">${grid || apiSetupEmpty('Top Music')}</div>
+        </section>`;
+    }
+    function renderSearchView() {
+      $('#eyebrow').textContent = 'YouTube Music search';
+      $('#pageTitle').textContent = state.searchQuery ? `Results for “${shortText(state.searchQuery, 38)}”` : 'Find your next track';
+      const tracks = state.sources.search;
+      $('#viewRoot').innerHTML = `
+        <section class="mb-7 rounded-2xl border border-white/10 bg-white/[.035] p-5"><form id="searchPageForm" class="search-box max-w-2xl"><span>${icons.search}</span><input id="searchPageInput" aria-label="Search YouTube Music" value="${escapeAttr(state.searchQuery)}" autocomplete="off" placeholder="Search songs, artists, or albums" /><button type="submit" class="primary-btn mr-[-8px] px-5 py-2 text-sm">Search</button></form><p class="mb-0 mt-3 text-xs text-zinc-500">Music-category videos supplied by YouTube Data API v3.</p></section>
+        ${state.searchQuery ? `<section><div class="mb-5 flex items-center justify-between"><h2 class="m-0 text-xl font-black">Tracks</h2><span class="text-sm text-zinc-500">${tracks.length} found</span></div>${tracks.length ? `<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">${tracks.map(track => renderTrackCard(track, 'search')).join('')}</div>` : (youtubeConfigured ? '<div class="empty-state"><div><h3 class="m-0 text-lg font-bold">No music videos found</h3><p class="mb-0 mt-2 text-sm text-zinc-400">Try a different song, artist, or album name.</p></div></div>' : apiSetupEmpty('music'))}</section>` : `<section class="empty-state"><div><div class="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-spotify/15 text-spotify">${icons.search}</div><h2 class="m-0 text-xl font-black">Search YouTube Music</h2><p class="mb-0 mt-2 text-sm text-zinc-400">Find a song, press play, and save it to a synced playlist.</p></div></section>`}`;
+    }
+    function renderPlaylistRow(track, playlistId) {
+      const isCurrent = state.currentTrack?.videoId === track.videoId;
+      return `<div class="track-row group"><div class="relative h-[52px] w-[52px] overflow-hidden rounded-md bg-emerald-900">${track.thumbnail ? `<img class="h-full w-full object-cover" src="${escapeAttr(track.thumbnail)}" alt="" loading="lazy" onerror="this.style.display='none'">` : `<span class="grid h-full place-items-center text-spotify">${icons.music}</span>`}</div><div class="min-w-0"><p class="m-0 truncate text-sm font-bold ${isCurrent ? 'text-spotify' : 'text-white'}">${escapeHTML(track.title)}</p><p class="m-0 mt-1 truncate text-xs text-zinc-400">${escapeHTML(track.artist)}</p></div><div class="flex items-center gap-1"><button class="icon-btn" data-action="play-track" data-source="playlist" data-video-id="${escapeAttr(track.videoId)}" aria-label="Play ${escapeAttr(track.title)}">${isCurrent && state.isPlaying ? icons.pause : icons.play}</button><button class="icon-btn opacity-70 hover:text-rose-400" data-action="remove-track" data-playlist-id="${escapeAttr(playlistId)}" data-video-id="${escapeAttr(track.videoId)}" aria-label="Remove ${escapeAttr(track.title)}">${icons.trash}</button></div></div>`;
+    }
+    function renderPlaylistsView() {
+      $('#eyebrow').textContent = 'Firebase Firestore';
+      if (state.selectedPlaylistId) {
+        const playlist = playlistById(state.selectedPlaylistId);
+        if (!playlist) { state.selectedPlaylistId = null; renderPlaylistsView(); return; }
+        $('#pageTitle').textContent = playlist.name;
+        const tracks = state.selectedPlaylistTracks;
+        $('#viewRoot').innerHTML = `
+          <section class="flex flex-col gap-6 rounded-3xl bg-gradient-to-b from-white/[.1] to-transparent p-5 sm:flex-row sm:items-end sm:p-8">
+            ${playlistCoverHTML(playlist, 'h-40 w-40 rounded-2xl text-6xl shadow-2xl')}
+            <div class="min-w-0 flex-1"><p class="m-0 text-xs font-bold uppercase tracking-[.18em] text-spotify">Playlist</p><h2 class="m-0 mt-2 truncate text-3xl font-black tracking-tight sm:text-5xl">${escapeHTML(playlist.name)}</h2><p class="mb-0 mt-4 text-sm text-zinc-400">${tracks.length} ${tracks.length === 1 ? 'track' : 'tracks'} · Synced privately to your Firestore account</p></div>
+            <div class="flex gap-2"><button class="primary-btn flex h-11 items-center gap-2 px-5 text-sm" data-action="play-playlist" ${tracks.length ? '' : 'disabled'}>${icons.play} Play</button><button class="icon-btn border border-white/10 hover:text-rose-400" data-action="delete-playlist" data-playlist-id="${escapeAttr(playlist.id)}" aria-label="Delete playlist">${icons.trash}</button></div>
+          </section>
+          <section class="mt-7">${tracks.length ? `<div class="mb-2 grid grid-cols-[52px_minmax(0,1fr)_auto] gap-3 px-3 text-[11px] font-bold uppercase tracking-[.14em] text-zinc-500"><span>#</span><span>Title</span><span>Actions</span></div><div class="space-y-1">${tracks.map(track => renderPlaylistRow(track, playlist.id)).join('')}</div>` : `<div class="empty-state"><div><div class="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-spotify/15 text-spotify">${icons.plus}</div><h3 class="m-0 text-lg font-bold">This playlist is waiting for its first track</h3><p class="mb-5 mt-2 text-sm text-zinc-400">Use Search or Top Music, then choose Add to playlist.</p><button class="primary-btn px-5 py-2.5 text-sm" data-action="nav" data-view="search">Search music</button></div></div>`}</section>`;
+        return;
+      }
+      $('#pageTitle').textContent = 'My Playlists';
+      if (!state.playlists.length) {
+        $('#viewRoot').innerHTML = `<section class="empty-state"><div><div class="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-spotify/15 text-spotify">${icons.library}</div><h2 class="m-0 text-2xl font-black">Build your first collection</h2><p class="mx-auto mb-5 mt-2 max-w-md text-sm leading-6 text-zinc-400">Every playlist is saved under your own Firebase user document and updates in real time.</p><button class="primary-btn px-6 py-3 text-sm" data-action="open-create-playlist">Create playlist</button></div></section>`;
+        return;
+      }
+      $('#viewRoot').innerHTML = `<section><div class="mb-6 flex items-end justify-between"><div><p class="m-0 text-xs font-bold uppercase tracking-[.16em] text-spotify">Your collections</p><h2 class="m-0 mt-1 text-2xl font-black">Made for you</h2></div><button class="primary-btn px-4 py-2.5 text-sm" data-action="open-create-playlist">${icons.plus}<span class="ml-1.5">New playlist</span></button></div><div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">${state.playlists.map(playlist => `<article class="group flex items-center gap-4 rounded-xl bg-white/[.055] p-3 transition hover:bg-white/[.1]"><button class="flex min-w-0 flex-1 items-center gap-4 text-left" data-action="open-playlist" data-playlist-id="${escapeAttr(playlist.id)}">${playlistCoverHTML(playlist, 'h-16 w-16 text-2xl')}<span class="min-w-0"><span class="block truncate font-bold text-white">${escapeHTML(playlist.name)}</span><span class="mt-1 block text-xs text-zinc-400">Playlist · Firestore synced</span></span></button><button class="icon-btn opacity-0 transition group-hover:opacity-100 hover:text-rose-400" data-action="delete-playlist" data-playlist-id="${escapeAttr(playlist.id)}" aria-label="Delete ${escapeAttr(playlist.name)}">${icons.trash}</button></article>`).join('')}</div></section>`;
+    }
+    function renderCurrentView() {
+      $$('.nav-item[data-view]').forEach(button => button.classList.toggle('active', button.dataset.view === state.view));
+      if (state.view === 'home') renderHomeView();
+      if (state.view === 'search') renderSearchView();
+      if (state.view === 'playlists') renderPlaylistsView();
+    }
+    function renderAudioPlayer() {
+      const track = state.currentTrack;
+      if (!track) {
+        $('#audioPlayer').innerHTML = `<div class="mx-auto flex h-full max-w-4xl items-center justify-center gap-3 text-sm text-zinc-500">${icons.music}<span>Pick a track to start listening.</span></div>`;
+        return;
+      }
+      $('#audioPlayer').innerHTML = `<div class="mx-auto grid h-full max-w-[1650px] grid-cols-[minmax(145px,1fr)_auto_minmax(145px,1fr)] items-center gap-3"><div class="flex min-w-0 items-center gap-3"><div class="h-14 w-14 shrink-0 overflow-hidden rounded-md bg-emerald-900">${track.thumbnail ? `<img class="h-full w-full object-cover" src="${escapeAttr(track.thumbnail)}" alt="">` : `<span class="grid h-full place-items-center text-spotify">${icons.music}</span>`}</div><div class="min-w-0"><p class="m-0 truncate text-sm font-bold text-white">${escapeHTML(track.title)}</p><p class="player-artist m-0 mt-1 truncate text-xs text-zinc-400">${escapeHTML(track.artist)}</p></div></div><div class="flex min-w-0 flex-col items-center"><div class="flex items-center gap-2"><button class="icon-btn" data-action="previous" aria-label="Previous track">${icons.prev}</button><button class="play-circle !h-10 !w-10" data-action="toggle-play" aria-label="${state.isPlaying ? 'Pause' : 'Play'}">${state.isPlaying ? icons.pause : icons.play}</button><button class="icon-btn" data-action="next" aria-label="Next track">${icons.next}</button></div><div class="time-wrap mt-1 flex items-center gap-2 text-[10px] tabular-nums text-zinc-500"><span id="elapsedTime">0:00</span><input id="progressInput" class="player-range range" type="range" min="0" max="100" step="0.1" value="0" aria-label="Track progress"><span id="durationTime">0:00</span></div></div><div class="volume-wrap flex justify-end"><button class="icon-btn" data-action="mute" aria-label="${state.muted ? 'Unmute' : 'Mute'}">${state.muted ? icons.muted : icons.volume}</button><input id="volumeInput" class="range w-24" type="range" min="0" max="100" value="${state.muted ? 0 : state.volume}" aria-label="Volume"></div></div>`;
+    }
+    function updatePlayerProgress() {
+      if (!state.playerReady || !state.currentTrack) return;
+      const current = safePlayerCall('getCurrentTime', 0);
+      const duration = safePlayerCall('getDuration', 0);
+      const input = $('#progressInput');
+      if (input && Number.isFinite(duration) && duration > 0) {
+        input.max = duration;
+        input.value = Math.min(current, duration);
+        $('#elapsedTime').textContent = formatTime(current);
+        $('#durationTime').textContent = formatTime(duration);
+      }
+    }
+
+    // ============================== MODALS ==============================
+    const coverChoices = ['✦', '☾', '⚡', '☁', '🌿', '🪩', '🎧', '🔥'];
+    function renderCoverPicker() {
+      $('#coverPicker').innerHTML = coverChoices.map(symbol => `<button type="button" class="cover-choice ${state.selectedCover === symbol ? 'selected' : ''}" data-action="select-cover" data-cover="${symbol}" aria-label="Use ${symbol} as cover">${symbol}</button>`).join('');
+    }
+    function openCreatePlaylistModal() {
+      state.selectedCover = '✦';
+      renderCoverPicker();
+      $('#playlistNameInput').value = '';
+      $('#createPlaylistModal').classList.remove('hide');
+      setTimeout(() => $('#playlistNameInput').focus(), 10);
+    }
+    function openAddToPlaylistModal(song) {
+      state.pendingSong = song;
+      $('#addTrackPreview').innerHTML = `<div class="flex items-center gap-3 rounded-xl bg-black/25 p-2.5"><div class="h-12 w-12 overflow-hidden rounded-md bg-emerald-900">${song.thumbnail ? `<img class="h-full w-full object-cover" src="${escapeAttr(song.thumbnail)}" alt="">` : ''}</div><div class="min-w-0"><p class="m-0 truncate text-sm font-bold">${escapeHTML(song.title)}</p><p class="m-0 mt-1 truncate text-xs text-zinc-400">${escapeHTML(song.artist)}</p></div></div>`;
+      renderAddPlaylistChoices();
+      $('#addToPlaylistModal').classList.remove('hide');
+    }
+    function renderAddPlaylistChoices() {
+      const target = $('#playlistChoices');
+      if (!target || !state.pendingSong) return;
+      if (!state.playlists.length) {
+        target.innerHTML = `<div class="rounded-xl border border-dashed border-white/15 p-5 text-center"><p class="m-0 text-sm text-zinc-300">Create a playlist before adding tracks.</p><button class="primary-btn mt-4 px-4 py-2 text-xs" data-action="create-from-add-modal">Create playlist</button></div>`;
+        return;
+      }
+      target.innerHTML = state.playlists.map(playlist => `<button class="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[.035] p-2.5 text-left transition hover:border-spotify/60 hover:bg-spotify/10" data-action="choose-add-playlist" data-playlist-id="${escapeAttr(playlist.id)}">${playlistCoverHTML(playlist, 'h-11 w-11 text-lg')}<span class="min-w-0 flex-1"><span class="block truncate text-sm font-bold">${escapeHTML(playlist.name)}</span><span class="block text-xs text-zinc-400">Add this track</span></span><span class="text-spotify">${icons.plus}</span></button>`).join('');
+    }
+    function closeModals() { $$('.modal-backdrop').forEach(modal => modal.classList.add('hide')); }
+
+    // ============================ INTERACTIONS ============================
+    function openPlaylist(playlistId) {
+      state.view = 'playlists';
+      state.selectedPlaylistId = playlistId;
+      subscribePlaylistTracks(playlistId);
+      renderCurrentView();
+    }
+    function navigateTo(view) {
+      state.view = view;
+      if (view === 'playlists') state.selectedPlaylistId = null;
+      renderCurrentView();
+      if (view === 'home' && !state.sources.trending.length && !state.loadingTrending) loadTrendingMusic();
+      if (view === 'search') setTimeout(() => $('#searchPageInput')?.focus(), 0);
+    }
+
+    document.addEventListener('click', async event => {
+      const button = event.target.closest('[data-action]');
+      if (!button) return;
+      const { action, view, playlistId, videoId, source, cover } = button.dataset;
+      try {
+        if (action === 'nav') { navigateTo(view); return; }
+        if (action === 'open-create-playlist') { openCreatePlaylistModal(); return; }
+        if (action === 'close-modals') { closeModals(); return; }
+        if (action === 'select-cover') { state.selectedCover = cover; renderCoverPicker(); return; }
+        if (action === 'open-playlist') { openPlaylist(playlistId); return; }
+        if (action === 'refresh-trending') { state.sources.trending = []; await loadTrendingMusic(); return; }
+        if (action === 'play-track') {
+          const targetTrack = trackById(videoId);
+          if (state.currentTrack?.videoId === videoId && state.isPlaying) { pauseSong(); return; }
+          if (state.currentTrack?.videoId === videoId && !state.isPlaying) { resumeSong(); return; }
+          await playSong(videoId, source);
+          return;
+        }
+        if (action === 'open-add') { const song = trackById(videoId); if (song) openAddToPlaylistModal(song); return; }
+        if (action === 'choose-add-playlist') { await addSongToPlaylist(playlistId, state.pendingSong); closeModals(); return; }
+        if (action === 'create-from-add-modal') { $('#addToPlaylistModal').classList.add('hide'); openCreatePlaylistModal(); return; }
+        if (action === 'remove-track') { await removeTrackFromPlaylist(playlistId, videoId); return; }
+        if (action === 'delete-playlist') { await deletePlaylist(playlistId); return; }
+        if (action === 'play-playlist') { const first = state.selectedPlaylistTracks[0]; if (first) await playSong(first.videoId, 'playlist'); return; }
+        if (action === 'toggle-play') { state.isPlaying ? pauseSong() : resumeSong(); return; }
+        if (action === 'next') { nextSong(); return; }
+        if (action === 'previous') { previousSong(); return; }
+        if (action === 'mute') {
+          if (state.ytPlayer && state.playerReady) {
+            state.muted ? state.ytPlayer.unMute() : state.ytPlayer.mute();
+            state.muted = !state.muted;
+          } else state.muted = !state.muted;
+          renderAudioPlayer();
+          return;
+        }
+        if (action === 'logout') { await signOut(auth); return; }
+      } catch (error) { showToast(friendlyError(error), 'error'); }
+    });
+
+    let liveSearchTimer;
+    document.addEventListener('input', event => {
+      if (event.target.id === 'progressInput') seekTo(event.target.value);
+      if (event.target.id === 'volumeInput') {
+        state.volume = Number(event.target.value);
+        state.muted = state.volume === 0;
+        if (state.ytPlayer && state.playerReady) {
+          state.ytPlayer.setVolume(state.volume);
+          if (state.volume === 0) state.ytPlayer.mute(); else state.ytPlayer.unMute();
+        }
+      }
+
+      // Debounced search makes both the global and full search-page inputs feel real-time
+      // while avoiding one YouTube API request for every keystroke.
+      if (['globalSearchInput', 'searchPageInput'].includes(event.target.id)) {
+        clearTimeout(liveSearchTimer);
+        const value = event.target.value.trim();
+        if (value.length < 2) return;
+        liveSearchTimer = setTimeout(() => runSearch(value), 550);
+      }
+    });
+
+    $('#globalSearchForm').addEventListener('submit', event => { event.preventDefault(); clearTimeout(liveSearchTimer); runSearch($('#globalSearchInput').value); });
+    $('#brandHome').addEventListener('click', () => navigateTo('home'));
+    $('#heroSearchForm')?.addEventListener('submit', () => {});
+    document.addEventListener('submit', async event => {
+      if (event.target.id === 'heroSearchForm') { event.preventDefault(); runSearch($('#heroSearchInput').value); }
+      if (event.target.id === 'searchPageForm') { event.preventDefault(); runSearch($('#searchPageInput').value); }
+      if (event.target.id === 'createPlaylistForm') {
+        event.preventDefault();
+        const submit = event.target.querySelector('[type="submit"]');
+        setButtonBusy(submit, true, 'Creating…');
+        try { const playlistId = await createPlaylist($('#playlistNameInput').value); closeModals(); openPlaylist(playlistId); }
+        catch (error) { showToast(friendlyError(error), 'error'); }
+        finally { setButtonBusy(submit, false); }
+      }
+    });
+
+    // ============================ AUTH SCREEN ============================
+    let isLoginMode = true;
+    let usernameCheckTimer;
+    function setAuthMode(loginMode) {
+      isLoginMode = loginMode;
+      $('#authTitle').textContent = loginMode ? 'Welcome back' : 'Create your account';
+      $('#authSubtitle').textContent = loginMode ? 'Log in to continue listening to your cloud library.' : 'Claim a unique username and start building your cloud library.';
+      $('#usernameWrap').classList.toggle('hide', loginMode);
+      $('#authSubmit').textContent = loginMode ? 'Log in' : 'Create account';
+      $('#authSwitchCopy').textContent = loginMode ? 'New to CloudTune?' : 'Already have an account?';
+      $('#authModeToggle').textContent = loginMode ? 'Create an account' : 'Log in instead';
+      $('#passwordInput').autocomplete = loginMode ? 'current-password' : 'new-password';
+      $('#authError').textContent = '';
+    }
+    $('#authModeToggle').addEventListener('click', () => setAuthMode(!isLoginMode));
+    $('#usernameInput').addEventListener('input', () => {
+      clearTimeout(usernameCheckTimer);
+      const field = $('#usernameInput');
+      const status = $('#usernameStatus');
+      const name = normaliseUsername(field.value);
+      if (!name) { status.textContent = ''; return; }
+      if (!/^[a-z0-9._-]{3,20}$/.test(name)) { status.textContent = 'Use 3–20 lowercase letters, numbers, dots, underscores, or hyphens.'; status.className = 'mt-2 min-h-[18px] text-xs text-amber-300'; return; }
+      if (!firebaseConfigured) { status.textContent = 'Add Firebase config to check availability.'; status.className = 'mt-2 min-h-[18px] text-xs text-amber-300'; return; }
+      status.textContent = 'Checking availability…'; status.className = 'mt-2 min-h-[18px] text-xs text-zinc-400';
+      usernameCheckTimer = setTimeout(async () => {
+        try {
+          const available = await checkUsernameUnique(name);
+          if (normaliseUsername(field.value) !== name) return;
+          status.textContent = available ? 'Username is available.' : 'Username already selected, choose another.';
+          status.className = `mt-2 min-h-[18px] text-xs ${available ? 'text-spotify' : 'text-rose-400'}`;
+        } catch (error) { status.textContent = friendlyError(error); status.className = 'mt-2 min-h-[18px] text-xs text-rose-400'; }
+      }, 450);
+    });
+    $('#authForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const submit = $('#authSubmit');
+      $('#authError').textContent = '';
+      setButtonBusy(submit, true, isLoginMode ? 'Logging in…' : 'Creating account…');
+      try {
+        if (isLoginMode) await handleLogin($('#emailInput').value, $('#passwordInput').value);
+        else await handleSignUp($('#emailInput').value, $('#passwordInput').value, $('#usernameInput').value);
+      } catch (error) {
+        $('#authError').textContent = friendlyError(error);
+      } finally { setButtonBusy(submit, false); }
+    });
+
+    // Persist local Firebase Auth sessions across browser refreshes, then react to auth state changes.
+    setPersistence(auth, browserLocalPersistence).catch(error => console.warn('Could not set Firebase persistence', error));
+    onAuthStateChanged(auth, async user => {
+      if (!user) {
+        state.activeUser = null;
+        state.profile = null;
+        state.unsubscribePlaylists?.();
+        state.unsubscribeTracks?.();
+        $('#appShell').classList.add('hide');
+        $('#authScreen').classList.remove('hide');
+        return;
+      }
+      state.activeUser = user;
+      try { state.profile = await loadUserProfile(user); }
+      catch (error) { state.profile = { username: user.displayName || 'Listener', email: user.email || '' }; showToast(`Profile load warning: ${friendlyError(error)}`, 'error'); }
+      $('#authScreen').classList.add('hide');
+      $('#appShell').classList.remove('hide');
+      renderProfileCard();
+      renderAudioPlayer();
+      renderCurrentView();
+      loadUserPlaylists();
+      if (!state.sources.trending.length) loadTrendingMusic();
+    });
+
+    if (!firebaseConfigured) {
+      $('#firebaseSetupNote').classList.remove('hide');
+      $('#firebaseSetupNote').innerHTML = '<strong>Configuration required.</strong> This secure capstone template is ready for your Firebase project. Replace the Firebase placeholders in the module script, then enable Email/Password Auth and Firestore.';
+    }
+    // Updates elapsed / duration labels without re-rendering the whole persistent player every second.
+    window.setInterval(updatePlayerProgress, 700);
+  </script>
+</body>
+</html>
